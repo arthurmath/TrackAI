@@ -1,6 +1,6 @@
 # TrackAI 
 
-![Un agent PPO entraîné pilote la voiture sur les circuits Alpine Wilds et Stadium Sprint](docs/gameplay.gif)
+<img src="docs/gameplay.gif" width="100%" alt="Un agent PPO entraîné pilote la voiture, puis 50 voitures s'entraînent en parallèle">
 
 Un réseau de neurones apprend à conduire une voiture sur circuit 3D par **Proximal Policy Optimization (PPO)**, un algorithme d’apprentissage par renforcement. Le jeu envoie des observations à un serveur Python via un WebSocket. Le serveur transforme chaque observation en un vecteur d’état et renvoie les commandes de conduite au jeu. Pendant l’entraînement, l’observation suivante fournit la récompense et le signal de fin d’épisode associés à l’action précédente.
 
