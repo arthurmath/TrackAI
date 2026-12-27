@@ -19,8 +19,12 @@ uv run main.py
 
 ```bash
 cd game
-node --test tests/*.test.mjs
+npm test            # unitaires et intégration (Node 22.18 minimum, vérifié avec Node 26)
+npm run test:e2e    # parcours complet dans Chromium
+npm run typecheck   # jeu et tests
 ```
+
+Avant le premier test de bout en bout : `npx playwright install chromium`. Il lance son propre serveur, qui peut cohabiter avec `npm run dev`.
 
 
 ## Boucle principale
@@ -133,6 +137,31 @@ flowchart TB
 | `Race`              | Règles de course (tours, chrono, delta, records) indépendantes de la physique                |
 | `VehicleController` | Seul module qui parle à Rapier pour le véhicule                                              |
 | `VehicleView`       | Représentation Three.js synchronisée avec la physique                                        |
+
+## Décor d'Alpine Wilds
+
+Tout est procédural et reproductible : aucun modèle ni image à charger. Le relief se règle dans `landscape`, à la fin de `data/track_5.ts` (gorge, arche, cascade, tracé de la rivière) ; un pont est construit à chaque croisement entre la rivière et la route.
+
+| Module (`src/assets/tracks/`)                      | Rôle                                                                                |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `MountainEnvironment.ts`                           | Assemble le décor et renvoie les géométries que la voiture peut toucher             |
+| `mountain/Terrain.ts`                              | Altitude du sol en tout point, déduite de la route, de la rivière et des falaises   |
+| `mountain/RiverPath.ts`, `Waterfall.ts`, `RockWalls.ts` | Tracé de la rivière, trajectoire de la chute, plan des falaises                |
+| `mountain/TerrainMesh.ts`                          | Maillage du sol, fin près de la route et de l'eau, grossier sur les sommets         |
+| `mountain/RockFaces.ts`, `Roadside.ts`, `Bridges.ts`, `Boulders.ts` | Falaises et arche, accotements, ponts, rochers                     |
+| `mountain/Vegetation.ts`, `Scatter.ts`             | Plantation de la forêt et simplification des arbres éloignés                        |
+| `mountain/*Material.ts`, `*Textures.ts`            | Shaders et textures, calculées au premier chargement puis réutilisées               |
+
+### Groupes de collision
+
+| Groupe  | Contenu                            | Voiture et roues | Capteurs de l'IA |
+| ------- | ---------------------------------- | ---------------- | ---------------- |
+| Piste   | Route, barrières, sol de secours   | oui              | oui              |
+| Décor   | Terrain, falaises, arche et ponts  | oui              | non              |
+| Voiture | Châssis                            | non              | non              |
+
+Les capteurs ignorent le décor pour mesurer uniquement les limites de la piste : modifier un paysage ne change donc pas ce que perçoivent les réseaux déjà entraînés.
+
 
 ## Intégration IA 
 

@@ -22,15 +22,17 @@ async function sourceModule(relative, dependencies = {}) {
 const { module: { track_5 } } = await sourceModule('../src/assets/tracks/data/track_5.ts');
 const bank = await sourceModule('../src/assets/tracks/TrackBanking.ts');
 const { trackBankAngle, trackOrientation } = bank.module;
+const vehicle = await sourceModule('../src/physics/VehicleController.ts');
+const { VehicleController } = vehicle.module;
 const { module: { TrackConstructor } } = await sourceModule('../src/assets/tracks/TrackConstructor.ts', {
   './TrackBanking': bank.url,
+  '../../physics/VehicleController': vehicle.url,
   // Keep the actual road and colliders, without canvas textures or distant scenery.
   './RacewayCircuit': moduleUrl('export const buildRacewayCircuit = () => {}; export const createRacewayAsphalt = () => {};'),
   './SunsetEnvironment': moduleUrl('export const buildSunsetEnvironment = () => {};'),
   './MountainEnvironment': moduleUrl('export const buildMountainEnvironment = () => {};'),
   './StadiumEnvironment': moduleUrl('export const tuneStadiumMaterials = () => {};'),
 });
-const { module: { VehicleController } } = await sourceModule('../src/physics/VehicleController.ts');
 const { module: { car_2 } } = await sourceModule('../src/assets/cars/data/car_2.ts');
 const { module: { PHYSICS_CONFIG } } = await sourceModule('../src/config.ts');
 await RAPIER.init();

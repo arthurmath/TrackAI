@@ -21,8 +21,10 @@ async function sourceModule(relative, dependencies = {}) {
 }
 const banking = await sourceModule('../src/assets/tracks/TrackBanking.ts');
 const { trackBankAngle, trackLateral, trackOrientation } = banking.module;
+const { url: vehicleUrl } = await sourceModule('../src/physics/VehicleController.ts');
 const { module: { TrackConstructor } } = await sourceModule('../src/assets/tracks/TrackConstructor.ts', {
   './TrackBanking': banking.url,
+  '../../physics/VehicleController': vehicleUrl,
   // No canvas or scenery is needed to test the real road and barrier colliders.
   './RacewayCircuit': moduleUrl('export const buildRacewayCircuit = () => {}; export const createRacewayAsphalt = () => {};'),
   './SunsetEnvironment': moduleUrl('export const buildSunsetEnvironment = () => {};'),

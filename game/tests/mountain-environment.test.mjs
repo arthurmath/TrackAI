@@ -1,59 +1,38 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test, { after, before } from 'node:test';
-import ts from 'typescript';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { instancesOf } from './support/alpine.ts';
+import { Surface } from './support/surface.ts';
 
-const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-async function sourceModule(relative, dependencies = {}) {
-  const source = await readFile(new URL(relative, import.meta.url), 'utf8');
-  let { outputText } = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  });
-  for (const [name, url] of Object.entries({
-    three: import.meta.resolve('three'),
-    '@dimforge/rapier3d-compat': import.meta.resolve('@dimforge/rapier3d-compat'),
-    ...dependencies,
-  })) outputText = outputText.replaceAll(`from '${name}'`, `from '${url}'`);
-  const url = moduleUrl(outputText);
-  return { url, module: await import(url) };
-}
-const banking = await sourceModule('../src/assets/tracks/TrackBanking.ts');
-const mountain = await sourceModule('../src/assets/tracks/MountainEnvironment.ts', { './TrackBanking': banking.url });
-const { module: { track_5 } } = await sourceModule('../src/assets/tracks/data/track_5.ts');
-const { module: { TrackConstructor } } = await sourceModule('../src/assets/tracks/TrackConstructor.ts', {
-  './TrackBanking': banking.url,
-  './MountainEnvironment': mountain.url,
-  // Only the canvas furniture is stubbed; the complete landscape and physics run.
-  './RacewayCircuit': moduleUrl('export const buildRacewayCircuit = () => {}; export const createRacewayAsphalt = () => {};'),
-  './SunsetEnvironment': moduleUrl('export const buildSunsetEnvironment = () => {};'),
-  './StadiumEnvironment': moduleUrl('export const tuneStadiumMaterials = () => {};'),
-});
+const { track_5 } = await import('../src/assets/tracks/data/track_5');
+const { TrackConstructor } = await import('../src/assets/tracks/TrackConstructor');
 await RAPIER.init();
 let world;
 let track;
 let surfaces;
+let displayed;
 let samples;
 before(async () => {
   world = new RAPIER.World(track_5.gravity);
+  // Without its road style, which draws on a canvas; the complete landscape and physics run.
   track = await new TrackConstructor(world, new THREE.Scene()).build({ ...track_5, roadStyle: undefined });
   surfaces = ['alpine-valley-terrain', 'alpine-road-embankments'].map(name => track.group.getObjectByName(name));
+  displayed = new Surface(...surfaces.map(mesh => mesh.geometry));
   samples = Array.from({ length: track_5.segments }, (_, i) => track.curve.getPointAt(i / track_5.segments));
   world.step();
 });
 after(() => { track?.dispose(); world?.free(); });
 
 const visualHeight = (x, z) => {
-  const ray = new THREE.Raycaster(new THREE.Vector3(x, 300, z), new THREE.Vector3(0, -1, 0), 0, 600);
-  const hit = ray.intersectObjects(surfaces, false)[0];
-  assert.ok(hit, `landscape ray at ${x},${z}`);
-  return hit.point.y;
+  const height = displayed.topAt(x, z);
+  assert.ok(Number.isFinite(height), `landscape at ${x},${z}`);
+  return height;
 };
 const physicalHeight = (x, z) => {
-  const hit = world.castRay(new RAPIER.Ray({ x, y: 300, z }, { x: 0, y: -1, z: 0 }), 600, true);
+  const hit = world.castRay(new RAPIER.Ray({ x, y: 600, z }, { x: 0, y: -1, z: 0 }), 1200, true);
   assert.ok(hit, `physics ray at ${x},${z}`);
-  return 300 - hit.timeOfImpact;
+  return 600 - hit.timeOfImpact;
 };
 const roadDistance = (x, z) => {
   let minimum = Infinity;
@@ -77,13 +56,29 @@ test('the full mountain landscape contains finite geometry and instanced forests
     if (object.isInstancedMesh) for (const value of object.instanceMatrix.array) assert.ok(Number.isFinite(value), object.name);
   });
   assert.ok(meshCount > 15);
-  assert.ok(track.group.getObjectByName('alpine-tree-trunks').count > 1500);
-  assert.ok(track.group.getObjectByName('alpine-roadside-rocks').count > 300);
-  for (let i = 0; i < 3; i++) assert.ok(track.group.getObjectByName(`alpine-mountain-range-${i}`));
+  assert.ok(instancesOf(track.group, 'alpine-spruces').length > 1500);
+  assert.ok(instancesOf(track.group, 'alpine-roadside-rocks').length > 300);
+  for (const name of ['alpine-gorge-ridge-0', 'alpine-gorge-mountain-0', 'alpine-gorge-arch', 'alpine-river', 'alpine-waterfall']) {
+    assert.ok(track.group.getObjectByName(name), name);
+  }
+  // Mountains close the horizon in every direction.
+  for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 12) {
+    let summit = -Infinity;
+    for (let radius = 500; radius < 880; radius += 10) summit = Math.max(summit, visualHeight(Math.cos(angle) * radius, Math.sin(angle) * radius));
+    assert.ok(summit > 90, `summit of ${summit} m at ${angle.toFixed(2)} rad`);
+  }
 });
 
-test('terrain stays below the asphalt at banked bends and all three jumps', () => {
+test('terrain stays below the asphalt all along the lap, banked bends and jumps included', () => {
   const road = track.group.getObjectByName('track-road').geometry.getAttribute('position');
+  for (let i = 0; i < track_5.segments; i++) {
+    const left = new THREE.Vector3().fromBufferAttribute(road, i * 2);
+    const right = new THREE.Vector3().fromBufferAttribute(road, i * 2 + 1);
+    for (const fraction of [0.05, 0.3, 0.52, 0.7, 0.95]) {
+      const point = left.clone().lerp(right, fraction);
+      assert.ok(visualHeight(point.x, point.z) < point.y - 0.05, `terrain above asphalt at ${i / track_5.segments}`);
+    }
+  }
   const locations = track_5.banking.map(bank => (bank.startU + bank.endU) / 2);
   for (const controlIndex of [24, 43, 59]) {
     const point = track_5.centerline[controlIndex];
@@ -95,8 +90,8 @@ test('terrain stays below the asphalt at banked bends and all three jumps', () =
     const right = new THREE.Vector3().fromBufferAttribute(road, i * 2 + 1);
     for (const fraction of [0.05, 0.5, 0.95]) {
       const point = left.clone().lerp(right, fraction);
-      assert.ok(visualHeight(point.x, point.z) < point.y - 0.05, `terrain above asphalt at ${u}`);
-      assert.ok(Math.abs(physicalHeight(point.x, point.z) - point.y) < 0.04, `asphalt collider at ${u}`);
+      const above = new RAPIER.Ray({ x: point.x, y: point.y + 2, z: point.z }, { x: 0, y: -1, z: 0 });
+      assert.ok(Math.abs(world.castRay(above, 4, true).timeOfImpact - 2) < 0.04, `asphalt collider at ${u}`);
     }
   }
 });
@@ -107,41 +102,31 @@ test('the valley terrain and both road embankments have matching physical surfac
     assert.ok(Math.abs(physicalHeight(x, z) - visualHeight(x, z)) < 0.03);
   }
   const positions = surfaces[1].geometry.getAttribute('position');
-  const stride = (track_5.segments + 1) * 4;
+  // Three points per station: edge of the asphalt, shoulder, foot of the slope.
+  const stride = (track_5.segments + 1) * 3;
+  assert.equal(positions.count, stride * 2);
   for (const side of [0, 1]) for (const u of [0.06, 0.19, 0.275, 0.53, 0.82]) {
     const i = Math.round(u * track_5.segments);
-    const a = new THREE.Vector3().fromBufferAttribute(positions, side * stride + i * 4);
-    const b = new THREE.Vector3().fromBufferAttribute(positions, side * stride + i * 4 + 1);
+    const a = new THREE.Vector3().fromBufferAttribute(positions, side * stride + i * 3);
+    const b = new THREE.Vector3().fromBufferAttribute(positions, side * stride + i * 3 + 1);
     const point = a.lerp(b, 0.5);
     assert.ok(Math.abs(physicalHeight(point.x, point.z) - point.y) < 0.03, `embankment collider ${side},${u}`);
   }
 });
 
 test('tree crowns and rocks stay clear of the road while close trees sit on the embankment', t => {
-  const matrix = new THREE.Matrix4();
-  const position = new THREE.Vector3();
-  const scale = new THREE.Vector3();
-  const rotation = new THREE.Quaternion();
   const half = track_5.roadWidth / 2;
-  let closeTrees = 0;
-  for (const name of ['alpine-pine-canopies', 'alpine-broadleaf-canopies', 'alpine-roadside-rocks']) {
-    const mesh = track.group.getObjectByName(name);
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, matrix);
-      matrix.decompose(position, rotation, scale);
-      const crownRadius = Math.max(scale.x, scale.z);
-      assert.ok(roadDistance(position.x, position.z) - crownRadius > half + 1.35, `${name} overlaps road`);
+  for (const name of ['alpine-spruces', 'alpine-broadleaves', 'alpine-roadside-rocks']) {
+    for (const { x, z, radius } of instancesOf(track.group, name)) {
+      assert.ok(roadDistance(x, z) - radius > half + 1.35, `${name} overlaps road`);
     }
   }
-  const trunks = track.group.getObjectByName('alpine-tree-trunks');
-  for (let i = 0; i < trunks.count && closeTrees < 60; i++) {
-    trunks.getMatrixAt(i, matrix);
-    matrix.decompose(position, rotation, scale);
-    const distance = roadDistance(position.x, position.z);
+  let closeTrees = 0;
+  for (const { x, y, z } of instancesOf(track.group, 'alpine-spruces')) {
+    const distance = roadDistance(x, z);
     if (distance < half + 5.8 || distance > half + 11.5) continue;
-    const base = position.y - scale.y / 2;
-    const ground = visualHeight(position.x, position.z);
-    assert.ok(Math.abs(base - ground) < 0.65, `tree base ${base}, embankment ${ground}`);
+    const ground = visualHeight(x, z);
+    assert.ok(Math.abs(y - ground) < 0.65, `tree base ${y}, embankment ${ground}`);
     closeTrees++;
   }
   assert.ok(closeTrees >= 40, 'forest trees reach the immediate roadside');

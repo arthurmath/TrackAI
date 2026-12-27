@@ -46,6 +46,30 @@ export interface TrackPointLight {
   decay?: number;
 }
 
+/** Point de passage d'un cours d'eau : `y` est l'altitude de la surface. */
+export interface RiverPoint extends Vec3 {
+  /** Demi-largeur du lit (mètres). */
+  halfWidth: number;
+}
+
+/** Relief remarquable du décor montagnard, dans le repère de la ligne centrale. */
+export interface MountainLandscape {
+  /** Passage entre deux parois rocheuses, de startU à endU. */
+  gorge: {
+    startU: number;
+    endU: number;
+    /** Hauteur des parois au-dessus de la route (mètres). */
+    leftHeight: number;
+    rightHeight: number;
+    /** Arche naturelle au-dessus de la route ; clearance est la hauteur libre. */
+    arch: { u: number; clearance: number };
+  };
+  /** Chute d'eau : `lip` est le bord supérieur, `pool` le centre de la vasque. */
+  waterfall: { lip: Vec3; pool: Vec3; width: number };
+  /** De la vasque au lac. Un pont est construit à chaque croisement avec la route. */
+  river: RiverPoint[];
+}
+
 export interface TrackDefinition {
   id: string;
   name: string;
@@ -79,6 +103,8 @@ export interface TrackDefinition {
 
   /** Ensemble de décors et de matériaux procéduraux propre au circuit. */
   scenery?: 'sunset-park' | 'midnight-park' | 'alpine-forest';
+  /** Gorge, cascade et rivière ; requis par le décor 'alpine-forest'. */
+  landscape?: MountainLandscape;
 
   /** Asphalte texturé, vibreurs et glissières partagés entre les circuits. */
   roadStyle?: 'raceway';

@@ -11,7 +11,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { TrackDefinition } from './types';
-import type { VehicleSpawn } from '../../physics/VehicleController';
+import { SCENERY_INTERACTION_GROUP, type VehicleSpawn } from '../../physics/VehicleController';
 import { AssetLoader } from '../../utils/AssetLoader';
 import { buildRacewayCircuit, createRacewayAsphalt } from './RacewayCircuit';
 import { buildSunsetEnvironment } from './SunsetEnvironment';
@@ -187,7 +187,7 @@ export class TrackConstructor {
       title: def.name.toUpperCase(),
       subtitle: alpine ? '05 / ALPINE FOREST' : midnight ? '02 / MOONLIT RACEWAY' : park ? '01 / FOREST RACEWAY' : '03 / STADIUM RACEWAY',
       chevrons: midnight ? [0.12, 0.23, 0.34, 0.47, 0.56, 0.67, 0.8, 0.9]
-        : alpine ? [0.15, 0.25, 0.31, 0.37, 0.4, 0.54, 0.61, 0.65, 0.71, 0.78, 0.84, 0.91]
+        : alpine ? [0.15, 0.25, 0.315, 0.437, 0.54, 0.61, 0.65, 0.71, 0.78, 0.84, 0.91]
           : park ? [0.12, 0.36, 0.55, 0.76] : [0.18, 0.39, 0.61, 0.82],
     };
 
@@ -571,24 +571,20 @@ export class TrackConstructor {
     this.world.createCollider(collider, body);
   }
 
-  /** Le terrain et les talus partagent leur géométrie visible avec la physique. */
+  /** Terrain, parois et ponts partagent leur géométrie visible avec la physique. */
   private buildMountainScenery(
     group: THREE.Group,
     body: RAPIER.RigidBody,
     samples: THREE.Vector3[],
     def: TrackDefinition,
   ): void {
-    const terrain = buildMountainEnvironment(group, samples, def.roadWidth, def.groundSize, def.banking);
-    const embankments = group.getObjectByName('alpine-road-embankments');
-    const surfaces = [terrain];
-    if (embankments instanceof THREE.Mesh) surfaces.push(embankments.geometry);
-    for (const geometry of surfaces) {
+    for (const geometry of buildMountainEnvironment(group, samples, def)) {
       const vertices = geometry.getAttribute('position');
       const indices = geometry.getIndex()!;
       this.world.createCollider(RAPIER.ColliderDesc.trimesh(
         new Float32Array(vertices.array),
         new Uint32Array(indices.array),
-      ).setFriction(0.85).setRestitution(0), body);
+      ).setFriction(0.85).setRestitution(0).setCollisionGroups(SCENERY_INTERACTION_GROUP), body);
     }
   }
 

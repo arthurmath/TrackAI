@@ -41,6 +41,7 @@ export interface TireSmokeSource {
 // en entraînement multi-agents, chaque voiture est un « fantôme » indépendant.
 const GROUP_TRACK = 0x0001;
 const GROUP_CAR = 0x0002;
+const GROUP_SCENERY = 0x0004;
 // Relève la limite d'effort des pneus pour conserver du grip en virage rapide.
 const WHEEL_GRIP_MULTIPLIER = 1.5;
 // L'avant dispose d'une réserve supplémentaire pour réduire le sous-virage.
@@ -64,8 +65,15 @@ const DRIFT_YAW_SPEED_SCALE = 25; // m/s
 // Au-delà de 72 km/h, atténuer moins vite la rotation pour garder du contrôle en drift.
 const DRIFT_YAW_HIGH_SPEED_THRESHOLD = 20; // m/s
 const DRIFT_YAW_HIGH_SPEED_SCALE = 60; // m/s
-/** Groupes des colliders voiture ET des rayons (suspension, capteurs). */
-export const CAR_INTERACTION_GROUP = (GROUP_CAR << 16) | GROUP_TRACK;
+/** Groupes des colliders voiture ET des rayons de suspension. */
+export const CAR_INTERACTION_GROUP = (GROUP_CAR << 16) | GROUP_TRACK | GROUP_SCENERY;
+/** Paysage derrière les barrières : arrête les voitures, mais reste invisible pour les capteurs. */
+export const SCENERY_INTERACTION_GROUP = (GROUP_SCENERY << 16) | GROUP_CAR;
+/**
+ * Rayons des capteurs de l'IA : ils mesurent la distance aux limites de la piste.
+ * S'ils voyaient aussi les falaises, changer de décor dérèglerait les réseaux entraînés.
+ */
+export const SENSOR_INTERACTION_GROUP = (GROUP_CAR << 16) | GROUP_TRACK;
 
 export class VehicleController {
   readonly body: RAPIER.RigidBody;

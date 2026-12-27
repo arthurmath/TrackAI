@@ -94,6 +94,49 @@ export const track_5: TrackDefinition = {
   groundHeight: -12,
   groundColor: 0x547348,
   scenery: 'alpine-forest',
+  landscape: {
+    // Parois de part et d'autre de la ligne droite du col, avant, pendant et après le saut.
+    gorge: { startU: 0.34, endU: 0.422, leftHeight: 24, rightHeight: 44, arch: { u: 0.357, clearance: 15 } },
+    // Dans l'axe de cette ligne droite : la cascade se découvre à la crête du saut.
+    waterfall: { lip: { x: -306, y: 120, z: -405 }, pool: { x: -277, y: 56, z: -395 }, width: 14 },
+    river: [
+      { x: -296, y: 56.6, z: -401.5, halfWidth: 13 },
+      { x: -277, y: 56.6, z: -395, halfWidth: 18 },
+      { x: -262, y: 56.5, z: -379, halfWidth: 12 },
+      // Pont nord, à la sortie du col.
+      { x: -253, y: 56.3, z: -369, halfWidth: 8 },
+      { x: -240, y: 55.6, z: -354.5, halfWidth: 7 },
+      { x: -215, y: 52.5, z: -336, halfWidth: 6.5 },
+      { x: -175, y: 47.5, z: -322, halfWidth: 6.5 },
+      { x: -130, y: 43.5, z: -314, halfWidth: 7 },
+      { x: -75, y: 40.5, z: -316, halfWidth: 7 },
+      { x: -20, y: 38, z: -308, halfWidth: 7.5 },
+      { x: 38, y: 35.5, z: -285, halfWidth: 7 },
+      { x: 85, y: 33, z: -240, halfWidth: 7 },
+      { x: 115, y: 30, z: -180, halfWidth: 7.5 },
+      { x: 128, y: 27, z: -110, halfWidth: 7.5 },
+      { x: 142, y: 24.5, z: -45, halfWidth: 7 },
+      { x: 180, y: 22.3, z: 8, halfWidth: 7 },
+      { x: 222, y: 20.5, z: 52, halfWidth: 6.5 },
+      { x: 245, y: 18.6, z: 105, halfWidth: 6.5 },
+      { x: 250, y: 15.8, z: 165, halfWidth: 7 },
+      { x: 240, y: 12.5, z: 225, halfWidth: 7.5 },
+      { x: 205, y: 10, z: 285, halfWidth: 8 },
+      { x: 145, y: 8.9, z: 328, halfWidth: 8 },
+      { x: 70, y: 8.7, z: 347, halfWidth: 8.5 },
+      { x: -10, y: 8.5, z: 351, halfWidth: 8.5 },
+      { x: -70, y: 8.45, z: 355, halfWidth: 8 },
+      { x: -108, y: 7.5, z: 366, halfWidth: 7.5 },
+      // Pont sud, avant la ligne droite de départ.
+      { x: -113, y: 7.4, z: 384, halfWidth: 7.5 },
+      { x: -118, y: 7.3, z: 404, halfWidth: 8.5 },
+      // Lac, visible depuis le dernier saut.
+      { x: -150, y: 7.1, z: 432, halfWidth: 18 },
+      { x: -200, y: 7, z: 446, halfWidth: 44 },
+      { x: -262, y: 7, z: 452, halfWidth: 50 },
+      { x: -300, y: 7, z: 452, halfWidth: 36 },
+    ],
+  },
   roadStyle: 'raceway',
   lighting: {
     skyStyle: 'day',
@@ -107,7 +150,8 @@ export const track_5: TrackDefinition = {
     hemiIntensity: 0.85,
     sunColor: 0xfff1d6,
     sunIntensity: 2.7,
-    sunDirection: { x: -0.45, y: 0.82, z: 0.35 },
+    // Soleil de fin de matinée au sud-est : il éclaire la cascade et se reflète dans le lac.
+    sunDirection: { x: 0.5, y: 0.75, z: 0.4 },
   },
   decorations: [],
   // Milieu de la ligne droite sud raccourcie, vers x = 115 m.

@@ -8,7 +8,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
-import { VehicleController, CAR_INTERACTION_GROUP, type VehicleSpawn, type WheelTransform, type TireSmokeSource } from '../physics/VehicleController';
+import { VehicleController, SENSOR_INTERACTION_GROUP, type VehicleSpawn, type WheelTransform, type TireSmokeSource } from '../physics/VehicleController';
 import { TrackConstructor, type BuiltTrack } from '../assets/tracks/TrackConstructor';
 import { CarConstructor, type VehicleView } from '../assets/cars/CarConstructor';
 import { AssetLoader } from '../utils/AssetLoader';
@@ -424,7 +424,7 @@ export class RaceSession {
       this._ray.dir = dir;
       // filterGroups : les capteurs ignorent les autres voitures ; on exclut aussi soi-même.
       const hit = this.physics.world.castRay(
-        this._ray, SENSOR_MAX, true, undefined, CAR_INTERACTION_GROUP, undefined, agent.vehicle.body,
+        this._ray, SENSOR_MAX, true, undefined, SENSOR_INTERACTION_GROUP, undefined, agent.vehicle.body,
       );
       const toi = hit ? ((hit as { timeOfImpact?: number; toi?: number }).timeOfImpact ?? (hit as { toi?: number }).toi ?? SENSOR_MAX) : SENSOR_MAX;
       out.push(toi);
